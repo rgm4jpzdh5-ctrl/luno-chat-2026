@@ -268,37 +268,34 @@ export class Lobby extends DurableObject {
     const pair=new WebSocketPair(),client=pair[0],server=pair[1];
     server.accept();
     const id=crypto.randomUUID();
-    this.clients.set(id,{socket:server,ipHash,connectedAt:new Date().toISOString(),location:null});
+    this.clients.set(id,{socket:server,ipHash,connectedAt:new Date().toISOString(),location:null,ready:false});
     server.send(JSON.stringify({type:"status",value:"connected"}));
-    if(this.waiting&&this.waiting!==id&&this.clients.has(this.waiting)){
-      const otherId=this.waiting;this.waiting=null;const room=crypto.randomUUID();
-      this.clients.get(id).socket.send(JSON.stringify({type:"matched",room}));
-      this.clients.get(otherId).socket.send(JSON.stringify({type:"matched",room}));
-      this.rooms.set(id,otherId);this.rooms.set(otherId,id);
-    } else {this.waiting=id;server.send(JSON.stringify({type:"searching"}));}
+    const validLocation=data=>{const lat=Number(data.lat),lon=Number(data.lon);return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180?{lat,lon}:null;};
+    const matchReadyClient=()=>{
+      const current=this.clients.get(id);if(!current||!current.ready||this.rooms.has(id))return;
+      if(this.waiting&&this.waiting!==id&&this.clients.has(this.waiting)&&this.clients.get(this.waiting).ready){
+        const otherId=this.waiting;this.waiting=null;const room=crypto.randomUUID();
+        this.clients.get(id).socket.send(JSON.stringify({type:"matched",room}));
+        this.clients.get(otherId).socket.send(JSON.stringify({type:"matched",room}));
+        this.rooms.set(id,otherId);this.rooms.set(otherId,id);
+      } else {this.waiting=id;server.send(JSON.stringify({type:"searching"}));}
+    };
     server.addEventListener("message",event=>{
       let data;try{data=JSON.parse(event.data);}catch{return;}
-      if(data.type==="next"){this.removeClient(id);try{server.close();}catch{}return;}
-      if(data.type==="location"){
-        const lat=Number(data.lat),lon=Number(data.lon);
-        if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return;
-        const peerId=this.rooms.get(id),peer=peerId&&this.clients.get(peerId);
-        if(!peer){try{server.send(JSON.stringify({type:"ended"}));}catch{}return;}
-        const current=this.clients.get(id);if(!current)return;
-        current.location={lat,lon};
-        if(peer.location){
-          const rad=n=>n*Math.PI/180, dLat=rad(peer.location.lat-lat),dLon=rad(peer.location.lon-lon);
-          const a=Math.sin(dLat/2)**2+Math.cos(rad(lat))*Math.cos(rad(peer.location.lat))*Math.sin(dLon/2)**2;
-          const km=6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
-          const distance=String(Math.round(km*10)/10);
-          try{server.send(JSON.stringify({type:"distance",km:distance}));peer.socket.send(JSON.stringify({type:"distance",km:distance}));}catch{}
-        } else {try{server.send(JSON.stringify({type:"distance_wait"}));}catch{}}
-        return;
+      const current=this.clients.get(id);if(!current)return;
+      if(data.type==="ready"){
+        if(current.ready)return;
+        const location=validLocation(data);
+        if(!location){try{server.send(JSON.stringify({type:"location_required"}));server.close(1008,"Location required");}catch{}this.removeClient(id);return;}
+        current.location=location;current.ready=true;matchReadyClient();return;
       }
+      if(!current.ready)return;
+      if(data.type==="next"){this.removeClient(id);try{server.close();}catch{}return;}
       if(data.type==="message"){
         const message=String(data.text||"").trim().slice(0,2000);if(!message)return;
         const peerId=this.rooms.get(id),peer=peerId&&this.clients.get(peerId);
-        try{peer?.socket.send(JSON.stringify({type:"message",text:message,from:"stranger"}));}catch{}
+        if(!peer)return;
+        try{peer.socket.send(JSON.stringify({type:"message",text:message,from:"stranger"}));}catch{}
       }
     });
     const cleanup=()=>this.removeClient(id);
