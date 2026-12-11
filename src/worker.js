@@ -55,6 +55,113 @@ export class Lobby extends DurableObject {
       reports.push(report); await this.ctx.storage.put("reports",reports.slice(-1000));
       return Response.json({ok:true});
     }
+    // Anonymous community identity and public feed
+    if (url.pathname === "/api/community/session" && request.method === "POST") {
+      const token = crypto.randomUUID() + crypto.randomUUID();
+      const ref = crypto.randomUUID();
+      const sessions = await this.ctx.storage.get("community_sessions") || {};
+      sessions[token] = ref;
+      await this.ctx.storage.put("community_sessions", sessions);
+      return Response.json({ token, ref });
+    }
+    if (url.pathname.startsWith("/api/community/")) {
+      const token = request.headers.get("X-Wasl-Token") || "";
+      const sessions = await this.ctx.storage.get("community_sessions") || {};
+      const me = sessions[token];
+      if (!me) return Response.json({ error: "تعذر التحقق من الجلسة. حدّث الصفحة." }, { status: 401 });
+      const read = async key => await this.ctx.storage.get(key) || [];
+      const write = async (key, value) => this.ctx.storage.put(key, value);
+      if (url.pathname === "/api/community/feed" && request.method === "GET") {
+        const posts = (await read("community_posts")).slice().reverse().slice(0, 100);
+        const comments = await read("community_comments");
+        return Response.json({ me, posts: posts.map(p => ({ ...p, comments: comments.filter(c => c.postId === p.id) })) });
+      }
+      if (url.pathname === "/api/community/posts" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const content = String(body.content || "").trim().slice(0, 1000);
+        if (!content) return Response.json({ error: "اكتب محتوى المنشور أولاً." }, { status: 400 });
+        const posts = await read("community_posts");
+        const recent = posts.filter(p => p.authorRef === me && Date.now() - Date.parse(p.createdAt) < 60000);
+        if (recent.length >= 3) return Response.json({ error: "انتظر قليلاً قبل نشر منشور جديد." }, { status: 429 });
+        const post = { id: crypto.randomUUID(), authorRef: me, content, createdAt: new Date().toISOString() };
+        posts.push(post); await write("community_posts", posts.slice(-500));
+        return Response.json({ ok: true, post });
+      }
+      if (url.pathname.startsWith("/api/community/posts/") && url.pathname.endsWith("/comments") && request.method === "POST") {
+        const postId = decodeURIComponent(url.pathname.split("/")[4] || "");
+        const posts = await read("community_posts");
+        if (!posts.some(p => p.id === postId)) return Response.json({ error: "المنشور غير موجود." }, { status: 404 });
+        const body = await request.json().catch(() => ({}));
+        const content = String(body.content || "").trim().slice(0, 500);
+        if (!content) return Response.json({ error: "اكتب التعليق أولاً." }, { status: 400 });
+        const comments = await read("community_comments");
+        const recent = comments.filter(c => c.authorRef === me && Date.now() - Date.parse(c.createdAt) < 60000);
+        if (recent.length >= 10) return Response.json({ error: "انتظر قليلاً قبل إضافة تعليق." }, { status: 429 });
+        const comment = { id: crypto.randomUUID(), postId, authorRef: me, content, createdAt: new Date().toISOString() };
+        comments.push(comment); await write("community_comments", comments.slice(-3000));
+        return Response.json({ ok: true, comment });
+      }
+      if (url.pathname === "/api/community/requests" && request.method === "GET") {
+        const requests = await read("community_requests");
+        return Response.json({ requests: requests.filter(r => r.fromRef === me || r.toRef === me).slice().reverse() });
+      }
+      if (url.pathname === "/api/community/requests" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const toRef = String(body.toRef || "");
+        const postId = String(body.postId || "");
+        if (!toRef || toRef === me) return Response.json({ error: "لا يمكنك طلب محادثة مع نفسك." }, { status: 400 });
+        const posts = await read("community_posts");
+        const commentsForPost = await read("community_comments");
+        const targetExists = posts.some(p => p.id === postId && p.authorRef === toRef) || commentsForPost.some(c => c.postId === postId && c.authorRef === toRef);
+        if (!targetExists) return Response.json({ error: "صاحب المنشور أو التعليق غير متاح." }, { status: 404 });
+        const requests = await read("community_requests");
+        if (requests.some(r => r.fromRef === me && r.toRef === toRef && r.postId === postId && r.status !== "rejected")) return Response.json({ error: "سبق أن أرسلت طلباً لهذا الشخص." }, { status: 409 });
+        const item = { id: crypto.randomUUID(), fromRef: me, toRef, postId, status: "pending", createdAt: new Date().toISOString() };
+        requests.push(item); await write("community_requests", requests.slice(-2000));
+        return Response.json({ ok: true, request: item });
+      }
+      if (url.pathname.startsWith("/api/community/requests/") && request.method === "PATCH") {
+        const requestId = decodeURIComponent(url.pathname.split("/").pop());
+        const body = await request.json().catch(() => ({}));
+        const requests = await read("community_requests");
+        const item = requests.find(r => r.id === requestId);
+        if (!item || item.toRef !== me || item.status !== "pending") return Response.json({ error: "الطلب غير متاح." }, { status: 404 });
+        if (body.action === "reject") item.status = "rejected";
+        else if (body.action === "accept") {
+          item.status = "accepted";
+          const conversations = await read("community_conversations");
+          let conversation = conversations.find(c => c.requestId === item.id);
+          if (!conversation) { conversation = { id: crypto.randomUUID(), requestId: item.id, users: [item.fromRef, item.toRef], createdAt: new Date().toISOString() }; conversations.push(conversation); await write("community_conversations", conversations); }
+          item.conversationId = conversation.id;
+        } else return Response.json({ error: "إجراء غير صالح." }, { status: 400 });
+        await write("community_requests", requests);
+        return Response.json({ ok: true, request: item });
+      }
+      if (url.pathname === "/api/community/conversations" && request.method === "GET") {
+        const conversations = await read("community_conversations");
+        const requests = await read("community_requests");
+        return Response.json({ conversations: conversations.filter(c => c.users.includes(me)).map(c => ({ ...c, peer: c.users.find(u => u !== me), request: requests.find(r => r.id === c.requestId) })) });
+      }
+      if (url.pathname.startsWith("/api/community/conversations/") && url.pathname.endsWith("/messages") && request.method === "GET") {
+        const conversationId = decodeURIComponent(url.pathname.split("/")[4] || "");
+        const conversations = await read("community_conversations");
+        if (!conversations.some(c => c.id === conversationId && c.users.includes(me))) return Response.json({ error: "المحادثة غير متاحة." }, { status: 403 });
+        const messages = await read("community_messages");
+        return Response.json({ messages: messages.filter(m => m.conversationId === conversationId).slice(-200) });
+      }
+      if (url.pathname.startsWith("/api/community/conversations/") && url.pathname.endsWith("/messages") && request.method === "POST") {
+        const conversationId = decodeURIComponent(url.pathname.split("/")[4] || "");
+        const conversations = await read("community_conversations");
+        if (!conversations.some(c => c.id === conversationId && c.users.includes(me))) return Response.json({ error: "المحادثة غير متاحة." }, { status: 403 });
+        const body = await request.json().catch(() => ({}));
+        const content = String(body.content || "").trim().slice(0, 1000);
+        if (!content) return Response.json({ error: "اكتب الرسالة أولاً." }, { status: 400 });
+        const messages = await read("community_messages");
+        const message = { id: crypto.randomUUID(), conversationId, fromRef: me, content, createdAt: new Date().toISOString() };
+        messages.push(message); await write("community_messages", messages.slice(-10000));
+        return Response.json({ ok: true, message });
+      }
+    }
     if (url.pathname === "/api/admin/login" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const expected = this.env.ADMIN_PASSWORD;
@@ -80,6 +187,27 @@ export class Lobby extends DurableObject {
       const reports=await this.ctx.storage.get("reports")||[];
       const updated=reports.filter(r=>r.id!==reportId); await this.ctx.storage.put("reports",updated);
       return Response.json({ok:true,deleted:reports.length-updated.length});
+    }
+    if (url.pathname === "/api/admin/community" && request.method === "GET") {
+      return Response.json({
+        posts:(await this.ctx.storage.get("community_posts")||[]).slice().reverse(),
+        comments:(await this.ctx.storage.get("community_comments")||[]).slice().reverse(),
+        requests:(await this.ctx.storage.get("community_requests")||[]).slice().reverse()
+      });
+    }
+    if (url.pathname.startsWith("/api/admin/community/posts/") && request.method === "DELETE") {
+      const id=decodeURIComponent(url.pathname.split("/").pop());
+      const posts=await this.ctx.storage.get("community_posts")||[];
+      await this.ctx.storage.put("community_posts",posts.filter(p=>p.id!==id));
+      const comments=await this.ctx.storage.get("community_comments")||[];
+      await this.ctx.storage.put("community_comments",comments.filter(c=>c.postId!==id));
+      return Response.json({ok:true});
+    }
+    if (url.pathname.startsWith("/api/admin/community/comments/") && request.method === "DELETE") {
+      const id=decodeURIComponent(url.pathname.split("/").pop());
+      const comments=await this.ctx.storage.get("community_comments")||[];
+      await this.ctx.storage.put("community_comments",comments.filter(c=>c.id!==id));
+      return Response.json({ok:true});
     }
     if (url.pathname === "/api/admin/users" && request.method === "GET") {
       return Response.json({users:[...this.clients.entries()].map(([id,u])=>({id,ipHash:u.ipHash.slice(0,16),banKey:u.ipHash,connectedAt:u.connectedAt,waiting:this.waiting===id}))});
