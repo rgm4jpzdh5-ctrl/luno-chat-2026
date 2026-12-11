@@ -12,4 +12,5 @@ $("postForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/communit
 $("privateForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/community/conversations/"+encodeURIComponent(currentConversation)+"/messages",{method:"POST",body:JSON.stringify({content:$("privateInput").value})});$("privateInput").value="";await loadMessages()}catch(x){alert(x.message)}};
 $("backChats").onclick=()=>{$("privateChat").classList.add("hidden");$("chatsList").classList.remove("hidden")};
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".community-view").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.view+"View"));if(b.dataset.view==="requests")loadRequests();if(b.dataset.view==="chats")loadChats()});
-init();\nsetInterval(()=>{if(currentConversation && !$("privateChat").classList.contains("hidden"))loadMessages().catch(()=>{});},4000);
+init();
+setInterval(()=>{if(currentConversation && !$("privateChat").classList.contains("hidden"))loadMessages().catch(()=>{});},4000);
