@@ -4,7 +4,7 @@
     <meta name="google-site-verification" content="tQTSY6Y_TSIrKs5-Wj77fyjeeJpzKLnrOLEY2lbaI6k" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10131d">
+  <meta name="theme-color" content="#0b1420">
   <meta name="description" content="وصل WASL — دردشة عشوائية ومجهولة للتعارف والحديث مع أشخاص جدد بدون إنشاء حساب. تحدث باحترام واحمِ خصوصيتك.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="googlebot" content="index, follow">
@@ -43,22 +43,26 @@
 </head>
 <body>
   <main class="shell">
-    <header class="top"><div class="logo">وصل<span>.</span></div><div class="tag">دردشة مجهولة</div></header>
+    <header class="top"><a class="logo" href="/" aria-label="وصل الصفحة الرئيسية">وصل<span>.</span></a><div class="tag"><span class="status-dot"></span> مساحة للتواصل باحترام</div></header>
     <section class="intro" id="intro">
       <div class="orb">و</div>
+      <div class="eyebrow">WASL · تواصل ببساطة</div>
       <h1>غريب اليوم، صديق بكرة</h1>
-      <p>وصل — دردشة عشوائية ومجهولة للتعارف والحديث مع أشخاص جدد، بدون حساب وبدون تعقيد.</p>
-      <button id="start" class="primary">ابدأ الدردشة <span>←</span></button>
-      <small>بالضغط على ابدأ، أنت توافق على الالتزام بالاحترام وعدم مشاركة معلوماتك الخاصة.</small>
+      <p>مساحة تجمعك بأشخاص جدد. ابدأ حديثاً عشوائياً أو شارك أفكارك مع المجتمع.</p>
+      <div class="home-actions">
+        <button id="start" class="primary">ابدأ دردشة عشوائية <span>←</span></button>
+        <a class="community-link" href="/community.html"><span class="link-icon">✦</span><span><b>المجتمع العام</b><small>منشورات وتعليقات وتواصل خاص</small></span><span class="link-arrow">←</span></a>
+      </div>
+      <div class="trust-note"><span>◇</span> بدون تسجيل حساب <i></i> حافظ على خصوصيتك <i></i> تواصل باحترام</div>
+      <small class="terms-note">بالبدء، توافق على الالتزام بالاحترام وعدم مشاركة معلوماتك الشخصية.</small>
     </section>
     <section class="chat hidden" id="chat">
-      <div class="chat-head"><div><b>شخص مجهول</b><small id="status">جاري البحث عن شخص...</small></div><button id="report" class="subtle">إبلاغ</button></div>
+      <div class="chat-head"><div class="chat-person"><span class="person-avatar">؟</span><span><b>شخص مجهول</b><small id="status">جاري البحث عن شخص...</small></span></div><button id="report" class="subtle">إبلاغ</button></div>
       <div id="messages" class="messages"><div class="notice">لا تشارك اسمك الكامل أو رقمك أو أي معلومات خاصة.</div></div>
       <form id="sendForm" class="composer"><input id="message" maxlength="2000" placeholder="اكتب رسالتك..." autocomplete="off"><button aria-label="إرسال">إرسال</button></form>
-      <button id="next" class="next">إنهاء والبحث عن شخص آخر</button>
+      <button id="next" class="next">إنهاء المحادثة والبحث عن شخص آخر</button>
     </section>
-    <section style="text-align:center;margin:18px 0"><a href="/community.html" style="color:var(--accent);font-weight:700">ادخل المجتمع العام · المنشورات والتعليقات</a></section>
-    <footer>© <span id="year"></span> وصل WASL · احمِ خصوصيتك</footer>
+    <footer>© <span id="year"></span> وصل WASL <span>·</span> تواصل آمن، بخصوصية أكبر</footer>
   </main>
   <dialog id="reportDialog"><form method="dialog" id="reportForm"><h3>إبلاغ عن محادثة</h3><select id="reason"><option>رسائل مسيئة</option><option>تحرش أو تهديد</option><option>محتوى غير مناسب</option><option>سبب آخر</option></select><textarea id="details" placeholder="تفاصيل إضافية (اختياري)"></textarea><div class="actions"><button value="cancel" class="subtle">إلغاء</button><button id="sendReport" value="default" class="primary">إرسال البلاغ</button></div></form></dialog>
   <script src="/app.js"></script>
