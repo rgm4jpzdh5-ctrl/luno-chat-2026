@@ -1,80 +1,15 @@
-const $ = id => document.getElementById(id);
-let token = sessionStorage.getItem("luno_admin_token") || "";
-
-function showDashboard(show) {
-  $("login").classList.toggle("hidden", show);
-  $("dashboard").classList.toggle("hidden", !show);
-}
-async function api(path, options={}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: { "Content-Type":"application/json", ...(token ? {Authorization:"Bearer "+token} : {}), ...(options.headers || {}) }
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "حدث خطأ، حاول مرة أخرى");
-  return data;
-}
-function renderReports(reports) {
-  $("count").textContent = "عدد البلاغات: " + reports.length;
-  $("reports").replaceChildren();
-  if (!reports.length) {
-    const empty = document.createElement("p");
-    empty.className = "muted";
-    empty.textContent = "لا توجد بلاغات حالياً.";
-    $("reports").append(empty);
-    return;
-  }
-  for (const report of reports) {
-    const card = document.createElement("article");
-    card.className = "report";
-    const head = document.createElement("div");
-    head.className = "report-head";
-    const reason = document.createElement("strong");
-    reason.textContent = report.reason || "بلاغ";
-    const date = document.createElement("span");
-    date.className = "date";
-    date.textContent = new Date(report.createdAt).toLocaleString("ar-SA");
-    head.append(reason,date);
-    const details = document.createElement("div");
-    details.className = "details";
-    details.textContent = report.details || "لا توجد تفاصيل إضافية.";
-    const remove = document.createElement("button");
-    remove.className = "danger";
-    remove.textContent = "حذف البلاغ";
-    remove.onclick = async () => {
-      if (!confirm("هل تريد حذف هذا البلاغ؟")) return;
-      try { await api("/api/admin/reports/"+encodeURIComponent(report.id),{method:"DELETE"}); await loadReports(); }
-      catch (error) { alert(error.message); }
-    };
-    card.append(head,details,remove);
-    $("reports").append(card);
-  }
-}
-async function loadReports() {
-  try {
-    const data = await api("/api/admin/reports");
-    renderReports(data.reports || []);
-  } catch (error) {
-    sessionStorage.removeItem("luno_admin_token"); token = "";
-    showDashboard(false);
-    $("loginError").textContent = error.message;
-  }
-}
-$("loginForm").onsubmit = async event => {
-  event.preventDefault();
-  $("loginError").textContent = "";
-  try {
-    const data = await api("/api/admin/login",{method:"POST",body:JSON.stringify({password:$("password").value})});
-    token = data.token;
-    sessionStorage.setItem("luno_admin_token",token);
-    $("password").value = "";
-    showDashboard(true);
-    await loadReports();
-  } catch (error) { $("loginError").textContent = error.message; }
-};
-$("refresh").onclick = loadReports;
-$("logout").onclick = async () => {
-  try { await api("/api/admin/logout",{method:"POST"}); } catch {}
-  sessionStorage.removeItem("luno_admin_token"); token = ""; showDashboard(false);
-};
-if (token) { showDashboard(true); loadReports(); }
+const $=id=>document.getElementById(id);let token=sessionStorage.getItem("luno_admin_token")||"";
+function showDashboard(show){$("login").hidden=show;$("dashboard").hidden=!show;}
+async function api(path,options={}){const r=await fetch(path,{...options,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"تعذر تنفيذ الطلب");return d;}
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+async function loadReports(){const d=await api("/api/admin/reports");const root=$("reportList");root.replaceChildren();if(!d.reports.length)root.append(el("p","muted","لا توجد بلاغات حالياً."));for(const r of d.reports){const box=el("article","item");box.append(el("b","",r.reason),el("p","",r.details||"لا توجد تفاصيل إضافية."),el("small","muted",new Date(r.createdAt).toLocaleString("ar-SA")));const b=el("button danger","","حذف البلاغ");b.onclick=async()=>{if(confirm("حذف هذا البلاغ؟")){await api("/api/admin/reports/"+encodeURIComponent(r.id),{method:"DELETE"});loadReports();}};box.append(b);root.append(box);}}
+async function loadUsers(){const [u,b]=await Promise.all([api("/api/admin/users"),api("/api/admin/bans")]);$("summary").textContent="المتصلون الآن: "+u.users.length;const ur=$("userList");ur.replaceChildren();if(!u.users.length)ur.append(el("p","muted","لا يوجد متصلون حالياً."));for(const x of u.users){const box=el("div","item"),line=el("div","row");line.append(el("span","", "مستخدم "+x.id.slice(0,8)+(x.waiting?" · ينتظر":" · في محادثة")));const btn=el("button danger","","حظر");btn.onclick=async()=>{if(confirm("حظر هذا الاتصال ومنع هذا الاتصال من العودة؟")){await api("/api/admin/bans",{method:"POST",body:JSON.stringify({ipHash:x.ipHash.length===16?"":x.ipHash,reason:"حظر من لوحة المالك"})});await refreshAll();}};line.append(btn);box.append(line,el("small","muted","اتصال منذ "+new Date(x.connectedAt).toLocaleString("ar-SA")));ur.append(box);}
+const br=$("banList");br.replaceChildren();if(!b.bans.length)br.append(el("p","muted","لا يوجد محظورون."));for(const x of b.bans){const box=el("div","item"),line=el("div","row");line.append(el("span","",x.reason+" · "+new Date(x.createdAt).toLocaleDateString("ar-SA")));const btn=el("button secondary","","فك الحظر");btn.onclick=async()=>{await api("/api/admin/bans/"+encodeURIComponent(x.ipHash),{method:"DELETE"});await refreshAll();};line.append(btn);box.append(line);br.append(box);}}
+async function loadSettings(){const d=await api("/api/admin/settings"),s=d.settings;$("sTitle").value=s.title;$("sTagline").value=s.tagline;$("sWelcome").value=s.welcome;$("sSubtitle").value=s.subtitle;$("sAccent").value=s.accent;$("sMaintenance").checked=!!s.maintenance;}
+async function refreshAll(){try{await Promise.all([loadReports(),loadUsers(),loadSettings()]);}catch(e){if(e.message.includes("الجلسة")||e.message.includes("مصرح")){sessionStorage.removeItem("luno_admin_token");token="";showDashboard(false);$("loginError").textContent=e.message;}else alert(e.message);}}
+$("loginForm").onsubmit=async e=>{e.preventDefault();$("loginError").textContent="";try{const d=await api("/api/admin/login",{method:"POST",body:JSON.stringify({password:$("password").value})});token=d.token;sessionStorage.setItem("luno_admin_token",token);$("password").value="";showDashboard(true);await refreshAll();}catch(x){$("loginError").textContent=x.message;}};
+$("logout").onclick=async()=>{try{await api("/api/admin/logout",{method:"POST"});}catch{}sessionStorage.removeItem("luno_admin_token");token="";showDashboard(false);};
+$("refresh").onclick=refreshAll;
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));});
+$("settingsForm").onsubmit=async e=>{e.preventDefault();try{const d=await api("/api/admin/settings",{method:"PUT",body:JSON.stringify({title:$("sTitle").value,tagline:$("sTagline").value,welcome:$("sWelcome").value,subtitle:$("sSubtitle").value,accent:$("sAccent").value,maintenance:$("sMaintenance").checked})});$("settingsMessage").textContent="تم حفظ الإعدادات."; }catch(x){$("settingsMessage").textContent=x.message;}};
+if(token){showDashboard(true);refreshAll();}
