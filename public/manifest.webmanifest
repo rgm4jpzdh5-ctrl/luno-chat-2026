@@ -2,15 +2,15 @@
   "id": "/",
   "name": "وصل WASL",
   "short_name": "وصل",
-  "description": "دردشة عشوائية للتعارف والحديث",
+  "description": "غريب اليوم، صديق بكرة — تواصل مجهول ببساطة",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#10131d",
-  "theme_color": "#10131d",
+  "background_color": "#0c1726",
+  "theme_color": "#0c1726",
   "icons": [
     {
       "src": "/icon.svg",
