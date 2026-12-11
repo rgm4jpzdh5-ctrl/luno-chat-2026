@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://luno-chat.78hkwzc768.workers.dev/sitemap.xml
