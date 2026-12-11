@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131d">
+  <title>إدارة LUNO</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#10131d;color:#f7f7fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding:24px}
+    main{max-width:760px;margin:auto}.brand{font-size:24px;font-weight:900;letter-spacing:3px}.brand span{color:#a78bfa}
+    .panel{margin:50px auto 0;background:#191e2b;border:1px solid #2a3142;border-radius:20px;padding:22px;max-width:600px}
+    h1{font-size:23px;margin-top:0}p,.muted{color:#9ba4b8}.field{width:100%;background:#101522;border:1px solid #343b4e;border-radius:12px;padding:14px;color:white;font:inherit;margin:10px 0}
+    button{border:0;border-radius:12px;padding:12px 18px;background:#a78bfa;color:#171326;font-weight:800;font:inherit;cursor:pointer}
+    button.secondary{background:#282f40;color:#eee}button.danger{background:#542c3a;color:#ffdbe4}
+    .error{color:#ff9aa8;min-height:24px}.report{border:1px solid #343b4e;border-radius:14px;padding:16px;margin:14px 0;overflow-wrap:anywhere}
+    .report-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.date{font-size:12px;color:#9ba4b8}.details{white-space:pre-wrap;margin:12px 0}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}
+    @media(max-width:520px){body{padding:16px}.panel{padding:16px;margin-top:30px}.report-head{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body><main>
+  <div class="brand">LUNO<span>.</span> <span style="letter-spacing:0;color:#9ba4b8;font-size:14px">لوحة المالك</span></div>
+  <section id="login" class="panel">
+    <h1>دخول الإدارة</h1><p>هذه الصفحة مخصصة لمالك الموقع فقط.</p>
+    <form id="loginForm"><input id="password" class="field" type="password" placeholder="كلمة مرور الإدارة" autocomplete="current-password" required><button type="submit">دخول</button></form>
+    <div id="loginError" class="error"></div>
+  </section>
+  <section id="dashboard" class="panel hidden">
+    <div class="report-head"><div><h1>البلاغات</h1><p id="count" class="muted">جارٍ التحميل...</p></div><div class="toolbar"><button id="refresh" class="secondary">تحديث</button><button id="logout" class="secondary">خروج</button></div></div>
+    <div id="reports"></div>
+  </section>
+</main><script src="/admin.js"></script></body></html>

@@ -21,14 +21,21 @@ export default {
 export class Lobby extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.ctx = ctx;
     this.env = env;
     this.waiting = null;
     this.clients = new Map();
-    this.reports = [];
+  }
+
+  async isAdmin(request) {
+    const session = await this.ctx.storage.get("admin_session");
+    const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    return Boolean(session && session.token === token && session.expiresAt > Date.now());
   }
 
   async fetch(request) {
     const url = new URL(request.url);
+
     if (url.pathname === "/api/report" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const report = {
@@ -37,27 +44,53 @@ export class Lobby extends DurableObject {
         details: String(body.details || "").slice(0, 1000),
         createdAt: new Date().toISOString()
       };
-      this.reports.push(report);
-      this.reports = this.reports.slice(-500);
+      const reports = await this.ctx.storage.get("reports") || [];
+      reports.push(report);
+      await this.ctx.storage.put("reports", reports.slice(-1000));
       return Response.json({ ok: true });
     }
+
     if (url.pathname === "/api/admin/login" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const expected = this.env.ADMIN_PASSWORD;
-      if (!expected || body.password !== expected) {
+      if (!expected || typeof body.password !== "string" || body.password !== expected) {
         return Response.json({ error: "بيانات الدخول غير صحيحة" }, { status: 401 });
       }
       const token = crypto.randomUUID() + crypto.randomUUID();
-      this.adminToken = token;
-      return Response.json({ token });
+      await this.ctx.storage.put("admin_session", {
+        token,
+        expiresAt: Date.now() + 12 * 60 * 60 * 1000
+      });
+      return Response.json({ token, expiresIn: 43200 });
     }
-    if (url.pathname === "/api/admin/reports") {
-      const token = request.headers.get("Authorization") || "";
-      if (!this.adminToken || token !== this.adminToken) {
-        return Response.json({ error: "غير مصرح" }, { status: 401 });
+
+    if (url.pathname === "/api/admin/logout" && request.method === "POST") {
+      if (!(await this.isAdmin(request))) {
+        return Response.json({ error: "انتهت الجلسة أو الدخول غير مصرح" }, { status: 401 });
       }
-      return Response.json({ reports: this.reports });
+      await this.ctx.storage.delete("admin_session");
+      return Response.json({ ok: true });
     }
+
+    if (url.pathname === "/api/admin/reports" && request.method === "GET") {
+      if (!(await this.isAdmin(request))) {
+        return Response.json({ error: "انتهت الجلسة أو الدخول غير مصرح" }, { status: 401 });
+      }
+      const reports = await this.ctx.storage.get("reports") || [];
+      return Response.json({ reports: reports.slice().reverse() });
+    }
+
+    if (url.pathname.startsWith("/api/admin/reports/") && request.method === "DELETE") {
+      if (!(await this.isAdmin(request))) {
+        return Response.json({ error: "انتهت الجلسة أو الدخول غير مصرح" }, { status: 401 });
+      }
+      const reportId = decodeURIComponent(url.pathname.split("/").pop());
+      const reports = await this.ctx.storage.get("reports") || [];
+      const updated = reports.filter(report => report.id !== reportId);
+      await this.ctx.storage.put("reports", updated);
+      return Response.json({ ok: true, deleted: reports.length - updated.length });
+    }
+
     if (url.pathname === "/ws") return this.connect(request);
     return new Response("Not found", { status: 404 });
   }
@@ -77,7 +110,6 @@ export class Lobby extends DurableObject {
       const room = crypto.randomUUID();
       this.clients.get(id).send(JSON.stringify({ type: "matched", room }));
       this.clients.get(otherId).send(JSON.stringify({ type: "matched", room }));
-      this.clients.set(id, server);
       this.rooms ||= new Map();
       this.rooms.set(id, otherId);
       this.rooms.set(otherId, id);
