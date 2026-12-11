@@ -55,6 +55,36 @@ export class Lobby extends DurableObject {
       reports.push(report); await this.ctx.storage.put("reports",reports.slice(-1000));
       return Response.json({ok:true});
     }
+    // Community safety: report content and block anonymous community identities.
+    if (url.pathname === "/api/community/report" && request.method === "POST") {
+      const token = request.headers.get("X-Wasl-Token") || "";
+      const sessions = await this.ctx.storage.get("community_sessions") || {};
+      const reporterRef = sessions[token];
+      if (!reporterRef) return Response.json({ error: "تعذر التحقق من الجلسة." }, { status: 401 });
+      const body = await request.json().catch(() => ({}));
+      const type = ["post", "comment", "user"].includes(body.type) ? body.type : "";
+      const contentId = String(body.contentId || "").slice(0, 100);
+      const targetRef = String(body.targetRef || "").slice(0, 100);
+      const reason = String(body.reason || "محتوى غير مناسب").trim().slice(0, 200);
+      if (!type || (!contentId && !targetRef)) return Response.json({ error: "بيانات البلاغ غير مكتملة." }, { status: 400 });
+      const reports = await this.ctx.storage.get("reports") || [];
+      reports.push({ id: crypto.randomUUID(), type: "community-" + type, contentId, targetRef, reporterRef, reason, details: String(body.details || "").slice(0, 1000), createdAt: new Date().toISOString(), status: "open" });
+      await this.ctx.storage.put("reports", reports.slice(-2000));
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === "/api/community/block" && request.method === "POST") {
+      const token = request.headers.get("X-Wasl-Token") || "";
+      const sessions = await this.ctx.storage.get("community_sessions") || {};
+      const me = sessions[token];
+      if (!me) return Response.json({ error: "تعذر التحقق من الجلسة." }, { status: 401 });
+      const body = await request.json().catch(() => ({}));
+      const targetRef = String(body.targetRef || "");
+      if (!targetRef || targetRef === me) return Response.json({ error: "لا يمكن حظر هذا المستخدم." }, { status: 400 });
+      const blocks = await this.ctx.storage.get("community_blocks") || {};
+      blocks[me] = [...new Set([...(blocks[me] || []), targetRef])].slice(-500);
+      await this.ctx.storage.put("community_blocks", blocks);
+      return Response.json({ ok: true });
+    }
     // Anonymous community identity and public feed
     if (url.pathname === "/api/community/session" && request.method === "POST") {
       const token = crypto.randomUUID() + crypto.randomUUID();
@@ -72,9 +102,11 @@ export class Lobby extends DurableObject {
       const read = async key => await this.ctx.storage.get(key) || [];
       const write = async (key, value) => this.ctx.storage.put(key, value);
       if (url.pathname === "/api/community/feed" && request.method === "GET") {
-        const posts = (await read("community_posts")).slice().reverse().slice(0, 100);
+        const blocks = await this.ctx.storage.get("community_blocks") || {};
+        const hidden = new Set(blocks[me] || []);
+        const posts = (await read("community_posts")).filter(p => !hidden.has(p.authorRef)).slice().reverse().slice(0, 100);
         const comments = await read("community_comments");
-        return Response.json({ me, posts: posts.map(p => ({ ...p, comments: comments.filter(c => c.postId === p.id) })) });
+        return Response.json({ me, posts: posts.map(p => ({ ...p, comments: comments.filter(c => c.postId === p.id && !hidden.has(c.authorRef)) })) });
       }
       if (url.pathname === "/api/community/posts" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
@@ -110,6 +142,8 @@ export class Lobby extends DurableObject {
         const toRef = String(body.toRef || "");
         const postId = String(body.postId || "");
         if (!toRef || toRef === me) return Response.json({ error: "لا يمكنك طلب محادثة مع نفسك." }, { status: 400 });
+        const blocks = await this.ctx.storage.get("community_blocks") || {};
+        if ((blocks[me] || []).includes(toRef) || (blocks[toRef] || []).includes(me)) return Response.json({ error: "لا يمكن التواصل مع هذا المستخدم." }, { status: 403 });
         const posts = await read("community_posts");
         const commentsForPost = await read("community_comments");
         const targetExists = posts.some(p => p.id === postId && p.authorRef === toRef) || commentsForPost.some(c => c.postId === postId && c.authorRef === toRef);
@@ -154,6 +188,10 @@ export class Lobby extends DurableObject {
         const conversations = await read("community_conversations");
         if (!conversations.some(c => c.id === conversationId && c.users.includes(me))) return Response.json({ error: "المحادثة غير متاحة." }, { status: 403 });
         const body = await request.json().catch(() => ({}));
+        const conversation = conversations.find(c => c.id === conversationId);
+        const peer = conversation.users.find(u => u !== me);
+        const blocks = await this.ctx.storage.get("community_blocks") || {};
+        if ((blocks[me] || []).includes(peer) || (blocks[peer] || []).includes(me)) return Response.json({ error: "تم إيقاف التواصل بينكما." }, { status: 403 });
         const content = String(body.content || "").trim().slice(0, 1000);
         if (!content) return Response.json({ error: "اكتب الرسالة أولاً." }, { status: 400 });
         const messages = await read("community_messages");
