@@ -1,32 +1,15 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10131d">
-  <title>إدارة LUNO</title>
-  <style>
-    *{box-sizing:border-box}body{margin:0;background:#10131d;color:#f7f7fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding:24px}
-    main{max-width:760px;margin:auto}.brand{font-size:24px;font-weight:900;letter-spacing:3px}.brand span{color:#a78bfa}
-    .panel{margin:50px auto 0;background:#191e2b;border:1px solid #2a3142;border-radius:20px;padding:22px;max-width:600px}
-    h1{font-size:23px;margin-top:0}p,.muted{color:#9ba4b8}.field{width:100%;background:#101522;border:1px solid #343b4e;border-radius:12px;padding:14px;color:white;font:inherit;margin:10px 0}
-    button{border:0;border-radius:12px;padding:12px 18px;background:#a78bfa;color:#171326;font-weight:800;font:inherit;cursor:pointer}
-    button.secondary{background:#282f40;color:#eee}button.danger{background:#542c3a;color:#ffdbe4}
-    .error{color:#ff9aa8;min-height:24px}.report{border:1px solid #343b4e;border-radius:14px;padding:16px;margin:14px 0;overflow-wrap:anywhere}
-    .report-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.date{font-size:12px;color:#9ba4b8}.details{white-space:pre-wrap;margin:12px 0}
-    .toolbar{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}
-    @media(max-width:520px){body{padding:16px}.panel{padding:16px;margin-top:30px}.report-head{align-items:flex-start;flex-direction:column}}
-  </style>
-</head>
-<body><main>
-  <div class="brand">LUNO<span>.</span> <span style="letter-spacing:0;color:#9ba4b8;font-size:14px">لوحة المالك</span></div>
-  <section id="login" class="panel">
-    <h1>دخول الإدارة</h1><p>هذه الصفحة مخصصة لمالك الموقع فقط.</p>
-    <form id="loginForm"><input id="password" class="field" type="password" placeholder="كلمة مرور الإدارة" autocomplete="current-password" required><button type="submit">دخول</button></form>
-    <div id="loginError" class="error"></div>
-  </section>
-  <section id="dashboard" class="panel hidden">
-    <div class="report-head"><div><h1>البلاغات</h1><p id="count" class="muted">جارٍ التحميل...</p></div><div class="toolbar"><button id="refresh" class="secondary">تحديث</button><button id="logout" class="secondary">خروج</button></div></div>
-    <div id="reports"></div>
-  </section>
-</main><script src="/admin.js"></script></body></html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10131d"><title>إدارة LUNO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131d;color:#f7f7fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding:20px}main{max-width:850px;margin:auto}.brand{font-size:24px;font-weight:900;letter-spacing:3px}.brand span{color:#a78bfa}.panel{margin:28px auto;background:#191e2b;border:1px solid #2a3142;border-radius:18px;padding:20px}h1{font-size:22px;margin:0 0 12px}h2{font-size:18px}.muted{color:#9ba4b8}.field{width:100%;background:#101522;border:1px solid #343b4e;border-radius:11px;padding:12px;color:white;font:inherit;margin:7px 0 14px}button{border:0;border-radius:11px;padding:11px 15px;background:#a78bfa;color:#171326;font-weight:800;font:inherit;cursor:pointer}button.secondary{background:#282f40;color:#eee}button.danger{background:#542c3a;color:#ffdbe4}.toolbar,.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button.active{background:#a78bfa;color:#171326}.tab{display:none}.tab.active{display:block}.error{color:#ff9aa8;min-height:22px}.item{border:1px solid #343b4e;border-radius:12px;padding:14px;margin:10px 0;overflow-wrap:anywhere}.item p{white-space:pre-wrap}.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid label{display:block}.check{display:flex;gap:10px;align-items:center;margin:12px 0}@media(max-width:540px){body{padding:12px}.panel{padding:14px}.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="brand">LUNO<span>.</span> <span style="letter-spacing:0;color:#9ba4b8;font-size:14px">لوحة المالك</span></div>
+<section id="login" class="panel"><h1>دخول الإدارة</h1><p class="muted">هذه الصفحة مخصصة لمالك الموقع فقط.</p><form id="loginForm"><input id="password" class="field" type="password" placeholder="كلمة مرور الإدارة" autocomplete="current-password" required><button>دخول</button></form><div id="loginError" class="error"></div></section>
+<section id="dashboard" class="panel" hidden>
+<div class="row"><div><h1>إدارة LUNO</h1><p id="summary" class="muted">لوحة تحكم المالك</p></div><div class="toolbar"><button id="refresh" class="secondary">تحديث البيانات</button><button id="logout" class="secondary">خروج</button></div></div>
+<nav class="tabs"><button data-tab="reports" class="active">البلاغات</button><button data-tab="users">المتصلون والحظر</button><button data-tab="settings">إعدادات الموقع</button></nav>
+<section id="reports" class="tab active"><h2>البلاغات</h2><div id="reportList"></div></section>
+<section id="users" class="tab"><h2>المتصلون الآن</h2><p class="muted">المعرّف مختصر ومجهول، والحظر يعتمد على بصمة اتصال مشفّرة وليس عنوان IP مكشوفاً.</p><div id="userList"></div><h2>قائمة المحظورين</h2><div id="banList"></div></section>
+<section id="settings" class="tab"><h2>مظهر الموقع ورسائله</h2><form id="settingsForm">
+<label>اسم الموقع<input id="sTitle" class="field" maxlength="40"></label><label>الوصف العلوي<input id="sTagline" class="field" maxlength="80"></label><label>العنوان الرئيسي<input id="sWelcome" class="field" maxlength="100"></label><label>النص التعريفي<input id="sSubtitle" class="field" maxlength="180"></label><label>اللون الرئيسي<input id="sAccent" class="field" type="color"></label><label class="check"><input id="sMaintenance" type="checkbox"> تفعيل وضع الصيانة وإيقاف استقبال محادثات جديدة</label><button>حفظ الإعدادات</button></form><div id="settingsMessage" class="muted"></div></section>
+</section></main><script src="/admin.js"></script></body></html>
