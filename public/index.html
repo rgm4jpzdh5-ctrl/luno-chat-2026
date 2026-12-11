@@ -2,18 +2,25 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10131d">
-  <meta name="description" content="LUNO — دردشة عشوائية مجهولة">
-  <title>LUNO | لونو</title>
+  <meta name="description" content="وصل WASL — دردشة عشوائية للتعارف والحديث">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="وصل">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <title>وصل WASL</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <main class="shell">
-    <header class="top"><div class="logo">LUNO<span>.</span></div><div class="tag">دردشة مجهولة</div></header>
+    <header class="top"><div class="logo">وصل<span>.</span></div><div class="tag">دردشة مجهولة</div></header>
     <section class="intro" id="intro">
-      <div class="orb">L</div>
-      <h1>قابل شخصاً جديداً</h1>
+      <div class="orb">و</div>
+      <h1>غريب اليوم، صديق بكرة</h1>
       <p>حديث عابر، بدون حساب وبدون تعقيد.</p>
       <button id="start" class="primary">ابدأ الدردشة <span>←</span></button>
       <small>بالضغط على ابدأ، أنت توافق على الالتزام بالاحترام وعدم مشاركة معلوماتك الخاصة.</small>
@@ -24,9 +31,14 @@
       <form id="sendForm" class="composer"><input id="message" maxlength="2000" placeholder="اكتب رسالتك..." autocomplete="off"><button aria-label="إرسال">إرسال</button></form>
       <button id="next" class="next">إنهاء والبحث عن شخص آخر</button>
     </section>
-    <footer>© <span id="year"></span> LUNO · احمِ خصوصيتك</footer>
+    <footer>© <span id="year"></span> وصل WASL · احمِ خصوصيتك</footer>
   </main>
   <dialog id="reportDialog"><form method="dialog" id="reportForm"><h3>إبلاغ عن محادثة</h3><select id="reason"><option>رسائل مسيئة</option><option>تحرش أو تهديد</option><option>محتوى غير مناسب</option><option>سبب آخر</option></select><textarea id="details" placeholder="تفاصيل إضافية (اختياري)"></textarea><div class="actions"><button value="cancel" class="subtle">إلغاء</button><button id="sendReport" value="default" class="primary">إرسال البلاغ</button></div></form></dialog>
   <script src="/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+  </script>
 </body>
 </html>
