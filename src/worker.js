@@ -82,7 +82,7 @@ export class Lobby extends DurableObject {
       return Response.json({ok:true,deleted:reports.length-updated.length});
     }
     if (url.pathname === "/api/admin/users" && request.method === "GET") {
-      return Response.json({users:[...this.clients.entries()].map(([id,u])=>({id,ipHash:u.ipHash.slice(0,16),connectedAt:u.connectedAt,waiting:this.waiting===id}))});
+      return Response.json({users:[...this.clients.entries()].map(([id,u])=>({id,ipHash:u.ipHash.slice(0,16),banKey:u.ipHash,connectedAt:u.connectedAt,waiting:this.waiting===id}))});
     }
     if (url.pathname === "/api/admin/bans" && request.method === "GET") {
       return Response.json({bans:await this.ctx.storage.get("bans")||[]});
