@@ -186,6 +186,27 @@ export class Lobby extends DurableObject {
       const updated=reports.filter(r=>r.id!==reportId); await this.ctx.storage.put("reports",updated);
       return Response.json({ok:true,deleted:reports.length-updated.length});
     }
+    if (url.pathname === "/api/admin/community" && request.method === "GET") {
+      return Response.json({
+        posts:(await this.ctx.storage.get("community_posts")||[]).slice().reverse(),
+        comments:(await this.ctx.storage.get("community_comments")||[]).slice().reverse(),
+        requests:(await this.ctx.storage.get("community_requests")||[]).slice().reverse()
+      });
+    }
+    if (url.pathname.startsWith("/api/admin/community/posts/") && request.method === "DELETE") {
+      const id=decodeURIComponent(url.pathname.split("/").pop());
+      const posts=await this.ctx.storage.get("community_posts")||[];
+      await this.ctx.storage.put("community_posts",posts.filter(p=>p.id!==id));
+      const comments=await this.ctx.storage.get("community_comments")||[];
+      await this.ctx.storage.put("community_comments",comments.filter(c=>c.postId!==id));
+      return Response.json({ok:true});
+    }
+    if (url.pathname.startsWith("/api/admin/community/comments/") && request.method === "DELETE") {
+      const id=decodeURIComponent(url.pathname.split("/").pop());
+      const comments=await this.ctx.storage.get("community_comments")||[];
+      await this.ctx.storage.put("community_comments",comments.filter(c=>c.id!==id));
+      return Response.json({ok:true});
+    }
     if (url.pathname === "/api/admin/users" && request.method === "GET") {
       return Response.json({users:[...this.clients.entries()].map(([id,u])=>({id,ipHash:u.ipHash.slice(0,16),banKey:u.ipHash,connectedAt:u.connectedAt,waiting:this.waiting===id}))});
     }
