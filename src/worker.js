@@ -29,7 +29,7 @@ export class Lobby extends DurableObject {
 
   async isAdmin(request) {
     const session = await this.ctx.storage.get("admin_session");
-    const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     return Boolean(session && session.token === token && session.expiresAt > Date.now());
   }
 
