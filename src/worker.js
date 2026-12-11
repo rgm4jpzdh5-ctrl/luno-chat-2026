@@ -111,7 +111,7 @@ export class Lobby extends DurableObject {
         const postId = String(body.postId || "");
         if (!toRef || toRef === me) return Response.json({ error: "لا يمكنك طلب محادثة مع نفسك." }, { status: 400 });
         const posts = await read("community_posts");
-        if (!posts.some(p => p.id === postId && p.authorRef === toRef)) return Response.json({ error: "صاحب المنشور غير متاح." }, { status: 404 });
+        const commentsForPost = await read("community_comments");\n        const targetExists = posts.some(p => p.id === postId && p.authorRef === toRef) || commentsForPost.some(c => c.postId === postId && c.authorRef === toRef);\n        if (!targetExists) return Response.json({ error: "صاحب المنشور أو التعليق غير متاح." }, { status: 404 });
         const requests = await read("community_requests");
         if (requests.some(r => r.fromRef === me && r.toRef === toRef && r.postId === postId && r.status !== "rejected")) return Response.json({ error: "سبق أن أرسلت طلباً لهذا الشخص." }, { status: 409 });
         const item = { id: crypto.randomUUID(), fromRef: me, toRef, postId, status: "pending", createdAt: new Date().toISOString() };
