@@ -36,10 +36,10 @@ export class Lobby extends DurableObject {
     return Response.json({error:"انتهت الجلسة أو الدخول غير مصرح"},{status:401});
   }
   async settings() {
-    return await this.ctx.storage.get("site_settings") || {
-      title:"LUNO", tagline:"دردشة مجهولة", welcome:"قابل شخصاً جديداً",
-      subtitle:"حديث عابر، بدون حساب وبدون تعقيد.", accent:"#a78bfa", maintenance:false
-    };
+    const saved = await this.ctx.storage.get("site_settings");
+    const defaults = { title:"وصل WASL", tagline:"دردشة مجهولة", welcome:"غريب اليوم، صديق بكرة", subtitle:"حديث عابر، بدون حساب وبدون تعقيد.", accent:"#a78bfa", maintenance:false };
+    if (!saved) return defaults;
+    return { ...defaults, ...saved, title: saved.title === "LUNO" ? "وصل WASL" : saved.title };
   }
 
   async fetch(request) {
