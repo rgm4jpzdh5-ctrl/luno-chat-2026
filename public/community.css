@@ -1,3 +1,11 @@
+:root{color-scheme:light}
+html,body{background:#f7f9fa!important;color:#243746}
+.community-shell{background:#f7f9fa}
+.community-shell .post-compose button{background:#159c96;color:#fff;box-shadow:none}
+.community-shell .private-chat .composer{background:transparent;border:0}
+.community-shell .private-chat .composer input{background:#fff;color:#243746;border-color:#e1e9ed}
+.community-shell .private-chat .composer button{background:#159c96;color:#fff;box-shadow:none}
+.community-shell .subtle{background:#fff;color:#42616d;border:1px solid #e1e9ed}
 /* Jodel-inspired anonymous community layout — original WASL branding */
 .community-shell{max-width:720px;padding-bottom:40px}
 .community-shell .top{position:sticky;top:0;z-index:5;margin:0 -18px;padding:13px 20px;background:rgba(248,250,252,.94);backdrop-filter:blur(14px);border-bottom:1px solid #e7edf2}
