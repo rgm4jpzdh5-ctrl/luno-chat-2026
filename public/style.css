@@ -64,3 +64,16 @@ dialog textarea{background:#f6f8f9;color:#243746;border-color:#e2e9ec}
  .chat{min-height:calc(100dvh - 105px);margin:10px 0}
  .messages{min-height:220px}
 }
+
+/* WASL add-to-device control */
+.install-app{border:1px solid #cfe8e4;background:#e7f5f2;color:#187f79;border-radius:11px;padding:8px 11px;font:700 12px system-ui;cursor:pointer;white-space:nowrap}
+.install-app[hidden]{display:none}
+.install-dialog{width:min(90vw,390px);border:1px solid #dce9e7;border-radius:20px;padding:0;background:#fff;color:#263e4d;box-shadow:0 22px 70px #20374635}
+.install-dialog::backdrop{background:#20374677;backdrop-filter:blur(3px)}
+.install-dialog-content{position:relative;padding:26px 22px;text-align:center}
+.install-close{position:absolute;top:10px;left:12px;border:0;background:#f1f5f5;color:#526872;border-radius:50%;width:32px;height:32px;font-size:22px;cursor:pointer}
+.install-mark{width:54px;height:54px;margin:4px auto 12px;border-radius:16px;background:#e2f3ef;color:#168b84;display:grid;place-items:center;font-size:30px;font-weight:900}
+.install-dialog h2{font-size:19px;margin:8px 0;color:#203747}
+.install-help{font-size:14px;line-height:2;color:#657782;margin:8px 0 0}
+.install-help small{display:block;margin-top:9px;color:#8a969e;font-size:12px}
+@media(max-width:480px){.top{gap:7px}.install-app{padding:7px 8px;font-size:11px}.tag{font-size:10px;padding:6px 8px}}
